@@ -43,38 +43,7 @@ struct ChannelsView: View {
 
     var body: some View {
         splitView
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    ui.showSyncPanel.toggle()
-                } label: {
-                    Label("Sync", systemImage: syncSymbol)
-                        .foregroundColor(syncColor)
-                }
-                .help("Download your channels from a file you keep online")
-                .popover(isPresented: $ui.showSyncPanel, arrowEdge: .bottom) {
-                    SyncPanel(sync: sync, form: ui.syncForm)
-                }
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    ui.showTVPanel.toggle()
-                } label: {
-                    Label("Share to TV", systemImage: tv.isEnabled ? "tv.fill" : "tv")
-                        .foregroundColor(tvColor)
-                }
-                .help("Watch your channels on a TV")
-                .popover(isPresented: $ui.showTVPanel, arrowEdge: .bottom) {
-                    TVSharePanel(tv: tv, onToggle: actions.setTVSharing)
-                }
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Button(action: actions.playFromClipboard) {
-                    Label("Play from Clipboard", systemImage: "doc.on.clipboard")
-                }
-                .help("Play the AceStream link currently on your clipboard")
-            }
-        }
+        .modifier(ToolbarButtons(buttons: actionButtons))
         .sheet(item: $ui.editingChannel) { channel in
             ChannelEditor(
                 channel: channel,
@@ -151,6 +120,35 @@ struct ChannelsView: View {
         }
     }
 
+    /// Sync, Share to TV and Play from Clipboard: in the window toolbar on macOS 13+,
+    /// and in a bar at the top of the detail pane on macOS 12 (see ToolbarButtons).
+    @ViewBuilder private var actionButtons: some View {
+        Button {
+            ui.showSyncPanel.toggle()
+        } label: {
+            Label("Sync", systemImage: syncSymbol)
+                .foregroundColor(syncColor)
+        }
+        .help("Download your channels from a file you keep online")
+        .popover(isPresented: $ui.showSyncPanel, arrowEdge: .bottom) {
+            SyncPanel(sync: sync, form: ui.syncForm)
+        }
+        Button {
+            ui.showTVPanel.toggle()
+        } label: {
+            Label("Share to TV", systemImage: tv.isEnabled ? "tv.fill" : "tv")
+                .foregroundColor(tvColor)
+        }
+        .help("Watch your channels on a TV")
+        .popover(isPresented: $ui.showTVPanel, arrowEdge: .bottom) {
+            TVSharePanel(tv: tv, onToggle: actions.setTVSharing)
+        }
+        Button(action: actions.playFromClipboard) {
+            Label("Play from Clipboard", systemImage: "doc.on.clipboard")
+        }
+        .help("Play the AceStream link currently on your clipboard")
+    }
+
     /// NavigationSplitView needs macOS 13; on 12 the two-column NavigationView looks the same.
     @ViewBuilder private var splitView: some View {
         if #available(macOS 13.0, *) {
@@ -190,6 +188,19 @@ struct ChannelsView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             StatusBar(status: status, onStop: actions.stop)
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if #unavailable(macOS 13.0) {
+                HStack(spacing: 14) {
+                    Spacer()
+                    actionButtons
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .font(.system(size: 15))
+                .padding(.horizontal, 16)
+                .padding(.vertical, 6)
+            }
         }
     }
 
@@ -552,6 +563,22 @@ struct StatusBar: View {
                 .padding(.vertical, 8)
             }
             .background(.bar)
+        }
+    }
+}
+
+/// SwiftUI only fills an AppKit window's toolbar on macOS 13+; on macOS 12 the items
+/// never appear, so there the buttons are shown inside the window instead.
+private struct ToolbarButtons<Buttons: View>: ViewModifier {
+    let buttons: Buttons
+
+    func body(content: Content) -> some View {
+        if #available(macOS 13.0, *) {
+            content.toolbar {
+                ToolbarItemGroup(placement: .primaryAction) { buttons }
+            }
+        } else {
+            content
         }
     }
 }
