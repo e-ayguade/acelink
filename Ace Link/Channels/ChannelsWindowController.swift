@@ -15,6 +15,12 @@ final class ChannelsWindowController: NSWindowController, NSWindowDelegate {
             defer: false
         )
         window.title = "Ace Link"
+        // macOS 13+ creates a toolbar for SwiftUI's .toolbar items itself; macOS 12 only
+        // fills a toolbar the window already has, so without this the buttons never show.
+        if #unavailable(macOS 13.0) {
+            window.toolbar = NSToolbar()
+            window.toolbarStyle = .unified
+        }
         window.contentViewController = NSHostingController(rootView: view)
         window.setContentSize(NSSize(width: 820, height: 540))
         window.center()
