@@ -42,32 +42,7 @@ struct ChannelsView: View {
     @StateObject private var ui = ChannelsUIState()
 
     var body: some View {
-        NavigationSplitView {
-            sidebar
-                .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
-        } detail: {
-            Group {
-                if let channel = store.channel(id: ui.selection) {
-                    ChannelDetailView(
-                        channel: channel,
-                        store: store,
-                        status: status,
-                        checker: checker,
-                        actions: actions,
-                        readOnly: sync.isEnabled,
-                        onPlay: actions.play,
-                        onEditChannel: { ui.editingChannel = channel },
-                        onEditLink: { ui.editingLink = $0 },
-                        onBulkAdd: { ui.bulkAdd = BulkAddTarget(id: channel.id) }
-                    )
-                } else {
-                    emptyDetail
-                }
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                StatusBar(status: status, onStop: actions.stop)
-            }
-        }
+        splitView
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -173,6 +148,48 @@ struct ChannelsView: View {
         case .on: return .green
         case .failed: return .orange
         default: return .primary
+        }
+    }
+
+    /// NavigationSplitView needs macOS 13; on 12 the two-column NavigationView looks the same.
+    @ViewBuilder private var splitView: some View {
+        if #available(macOS 13.0, *) {
+            NavigationSplitView {
+                sidebar
+                    .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
+            } detail: {
+                detail
+            }
+        } else {
+            NavigationView {
+                sidebar
+                    .frame(minWidth: 200, idealWidth: 230, maxWidth: 320)
+                detail
+            }
+        }
+    }
+
+    private var detail: some View {
+        Group {
+            if let channel = store.channel(id: ui.selection) {
+                ChannelDetailView(
+                    channel: channel,
+                    store: store,
+                    status: status,
+                    checker: checker,
+                    actions: actions,
+                    readOnly: sync.isEnabled,
+                    onPlay: actions.play,
+                    onEditChannel: { ui.editingChannel = channel },
+                    onEditLink: { ui.editingLink = $0 },
+                    onBulkAdd: { ui.bulkAdd = BulkAddTarget(id: channel.id) }
+                )
+            } else {
+                emptyDetail
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            StatusBar(status: status, onStop: actions.stop)
         }
     }
 

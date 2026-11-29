@@ -10,6 +10,7 @@ SRC="$ROOT/Ace Link"
 OUT="$ROOT/build"
 APP="$OUT/Ace Link.app"
 VERSION="$(cat "$ROOT/VERSION")"
+MIN_MACOS="12.0"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
@@ -20,7 +21,7 @@ for arch in $ARCHS; do
     echo "Compiling for ${arch}…"
     find "$SRC" -name '*.swift' -print0 | xargs -0 swiftc \
         -O -swift-version 5 \
-        -target "$arch-apple-macos13.0" \
+        -target "$arch-apple-macos$MIN_MACOS" \
         -module-name AceLink \
         -o "$OUT/Ace Link-$arch"
     SLICES+=("$OUT/Ace Link-$arch")
@@ -34,7 +35,7 @@ sed -e 's/$(DEVELOPMENT_LANGUAGE)/en/' \
     -e 's/$(PRODUCT_BUNDLE_IDENTIFIER)/io.blaise.acelink/' \
     -e 's/$(PRODUCT_NAME)/Ace Link/' \
     -e "s/\$(CURRENT_PROJECT_VERSION)/$VERSION/" \
-    -e 's/$(MACOSX_DEPLOYMENT_TARGET)/13.0/' \
+    -e "s/\$(MACOSX_DEPLOYMENT_TARGET)/$MIN_MACOS/" \
     "$SRC/Info.plist" > "$APP/Contents/Info.plist"
 plutil -replace CFBundleShortVersionString -string "$VERSION" "$APP/Contents/Info.plist"
 plutil -replace CFBundleIconFile -string "AppIcon" "$APP/Contents/Info.plist"

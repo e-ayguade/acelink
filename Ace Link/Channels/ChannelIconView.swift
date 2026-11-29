@@ -21,7 +21,7 @@ struct ChannelIconView: View {
             switch icon {
             case let .symbol(name, color):
                 RoundedRectangle(cornerRadius: size * 0.22)
-                    .fill(Color(hex: color).gradient)
+                    .fill(Self.gradient(Color(hex: color)))
                     .overlay(
                         Image(systemName: name)
                             .font(.system(size: size * 0.5, weight: .semibold))
@@ -43,5 +43,14 @@ struct ChannelIconView: View {
             }
         }
         .frame(width: size, height: size)
+    }
+
+    /// `Color.gradient` needs macOS 13; on 12 draw a similar light-to-base vertical gradient.
+    private static func gradient(_ color: Color) -> AnyShapeStyle {
+        if #available(macOS 13.0, *) {
+            return AnyShapeStyle(color.gradient)
+        }
+        let lighter = Color(NSColor(color).blended(withFraction: 0.2, of: .white) ?? NSColor(color))
+        return AnyShapeStyle(LinearGradient(colors: [lighter, color], startPoint: .top, endPoint: .bottom))
     }
 }

@@ -37,7 +37,7 @@ scripts/build-app.sh            # builds build/Ace Link.app
 scripts/build-app.sh --install  # also copies it to /Applications
 ```
 
-Requires macOS 13 or later and the Xcode Command Line Tools.
+Requires macOS 12 or later and the Xcode Command Line Tools.
 
 ## [Download for macOS](https://github.com/blaise-io/acelink/releases/download/2.1.0/Ace.Link.2.1.0.dmg)
 
